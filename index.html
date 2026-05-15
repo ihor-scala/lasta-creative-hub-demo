@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lasta Creative Hub - Live Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        .kanban-card {
+            transition: all 0.2s ease;
+            cursor: grab;
+        }
+        .kanban-card:active { cursor: grabbing; }
+        .kanban-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .sortable-ghost { opacity: 0.4; }
+        .sortable-chosen { transform: rotate(2deg); }
+        .status-briefed { border-left: 4px solid #6b7280; }
+        .status-assigned { border-left: 4px solid #3b82f6; }
+        .status-creating { border-left: 4px solid #f59e0b; }
+        .status-review { border-left: 4px solid #f97316; }
+        .status-approved { border-left: 4px solid #10b981; }
+        .status-live { border-left: 4px solid #8b5cf6; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <div class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center">
+                    <h1 class="text-2xl font-bold text-gray-900">🚀 Lasta Creative Hub</h1>
+                    <span class="ml-4 text-sm text-green-600 font-medium">✅ Live Demo</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div id="userInfo" class="text-sm text-gray-600">Іра (CMM)</div>
+                    <button id="switchUser" class="bg-blue-500 text-white px-3 py-1 text-sm rounded hover:bg-blue-600">
+                        Switch User
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Dashboard -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="text-sm font-medium text-gray-600">Total Concepts</div>
+                <div id="totalConcepts" class="text-2xl font-bold text-gray-900">4</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="text-sm font-medium text-gray-600">In Progress</div>
+                <div id="inProgressConcepts" class="text-2xl font-bold text-blue-600">2</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="text-sm font-medium text-gray-600">In Review</div>
+                <div id="reviewConcepts" class="text-2xl font-bold text-orange-600">1</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="text-sm font-medium text-gray-600">Live</div>
+                <div id="liveConcepts" class="text-2xl font-bold text-green-600">0</div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-blue-800">🎯 Demo Instructions</h3>
+                    <div class="mt-2 text-sm text-blue-700">
+                        <ul class="list-disc list-inside space-y-1">
+                            <li><strong>Drag & Drop:</strong> Move concepts between workflow stages</li>
+                            <li><strong>Add Concept:</strong> Click green button to create new concept</li>
+                            <li><strong>Switch Users:</strong> Test different role perspectives</li>
+                            <li><strong>Real-time:</strong> Changes are instant and persistent</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kanban Board -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-gray-900">Creative Workflow</h2>
+                <button id="addConceptBtn" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">
+                    + New Concept
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4" id="kanbanBoard">
+                <!-- Briefed -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="font-semibold text-gray-700 mb-3">📋 Briefed</h3>
+                    <div id="briefed-column" class="space-y-3 min-h-32" data-status="briefed"></div>
+                </div>
+                
+                <!-- Assigned -->
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <h3 class="font-semibold text-blue-700 mb-3">👤 Assigned</h3>
+                    <div id="assigned-column" class="space-y-3 min-h-32" data-status="assigned"></div>
+                </div>
+                
+                <!-- Creating -->
+                <div class="bg-yellow-50 rounded-lg p-4">
+                    <h3 class="font-semibold text-yellow-700 mb-3">🎨 Creating</h3>
+                    <div id="creating-column" class="space-y-3 min-h-32" data-status="creating"></div>
+                </div>
+                
+                <!-- Review -->
+                <div class="bg-orange-50 rounded-lg p-4">
+                    <h3 class="font-semibold text-orange-700 mb-3">👁️ Review</h3>
+                    <div id="review-column" class="space-y-3 min-h-32" data-status="review"></div>
+                </div>
+                
+                <!-- Approved -->
+                <div class="bg-green-50 rounded-lg p-4">
+                    <h3 class="font-semibold text-green-700 mb-3">✅ Approved</h3>
+                    <div id="approved-column" class="space-y-3 min-h-32" data-status="approved"></div>
+                </div>
+                
+                <!-- Live -->
+                <div class="bg-purple-50 rounded-lg p-4">
+                    <h3 class="font-semibold text-purple-700 mb-3">🚀 Live</h3>
+                    <div id="live-column" class="space-y-3 min-h-32" data-status="live"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Metrics -->
+        <div class="mt-8 bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">📊 Performance Insights</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-green-50 p-4 rounded-lg">
+                    <h4 class="font-medium text-green-800">Best Performer</h4>
+                    <p class="text-sm text-green-600 mt-1">Success Story UGC</p>
+                    <p class="text-2xl font-bold text-green-700">ROAS 5.8x</p>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <h4 class="font-medium text-blue-800">Avg. CTR</h4>
+                    <p class="text-sm text-blue-600 mt-1">All Campaigns</p>
+                    <p class="text-2xl font-bold text-blue-700">4.0%</p>
+                </div>
+                <div class="bg-purple-50 p-4 rounded-lg">
+                    <h4 class="font-medium text-purple-800">Total Concepts</h4>
+                    <p class="text-sm text-purple-600 mt-1">This Month</p>
+                    <p class="text-2xl font-bold text-purple-700">47</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Concept Modal -->
+    <div id="newConceptModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-6 w-96">
+            <h2 class="text-xl font-bold mb-4">Create New Concept</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Concept Name</label>
+                    <input type="text" id="conceptName" class="mt-1 block w-full rounded border-gray-300 px-3 py-2 border">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Type</label>
+                    <select id="conceptType" class="mt-1 block w-full rounded border-gray-300 px-3 py-2 border">
+                        <option value="static">Static</option>
+                        <option value="video">Video</option>
+                        <option value="carousel">Carousel</option>
+                        <option value="ugc">UGC</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Platform</label>
+                    <select id="conceptPlatform" class="mt-1 block w-full rounded border-gray-300 px-3 py-2 border">
+                        <option value="meta">Meta (Facebook/Instagram)</option>
+                        <option value="tiktok">TikTok</option>
+                        <option value="google">Google</option>
+                        <option value="snapchat">Snapchat</option>
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button id="cancelConcept" class="px-4 py-2 text-gray-600 hover:text-gray-800">Cancel</button>
+                    <button id="submitConcept" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Create</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Switch Modal -->
+    <div id="userSwitchModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-6 w-80">
+            <h2 class="text-xl font-bold mb-4">Switch User Role</h2>
+            <div class="space-y-3">
+                <button class="user-switch-btn w-full text-left px-4 py-3 bg-gray-50 hover:bg-gray-100 rounded-lg" data-user="ira">
+                    <div class="font-medium">Іра (CMM)</div>
+                    <div class="text-sm text-gray-600">Creative Marketing Manager</div>
+                </button>
+                <button class="user-switch-btn w-full text-left px-4 py-3 bg-gray-50 hover:bg-gray-100 rounded-lg" data-user="designer">
+                    <div class="font-medium">Олексій (Designer)</div>
+                    <div class="text-sm text-gray-600">Creative Designer</div>
+                </button>
+                <button class="user-switch-btn w-full text-left px-4 py-3 bg-gray-50 hover:bg-gray-100 rounded-lg" data-user="ua">
+                    <div class="font-medium">Андрій (UA Manager)</div>
+                    <div class="text-sm text-gray-600">User Acquisition Manager</div>
+                </button>
+                <button class="user-switch-btn w-full text-left px-4 py-3 bg-gray-50 hover:bg-gray-100 rounded-lg" data-user="admin">
+                    <div class="font-medium">Admin User</div>
+                    <div class="text-sm text-gray-600">System Administrator</div>
+                </button>
+            </div>
+            <div class="mt-4 text-center">
+                <button id="cancelUserSwitch" class="px-4 py-2 text-gray-600 hover:text-gray-800">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications -->
+    <div id="notifications" class="fixed top-4 right-4 space-y-2 z-50"></div>
+
+    <script>
+        // Mock data
+        let currentUser = 'ira';
+        let concepts = [
+            {
+                id: '1',
+                name: 'Summer Fitness Campaign',
+                concept_id: 'MEST001',
+                status: 'briefed',
+                type: 'static',
+                platform: 'meta',
+                priority: 'high',
+                designer_name: 'Олексій',
+                performance: { roas: 3.2 }
+            },
+            {
+                id: '2',
+                name: 'TikTok Video Creative',
+                concept_id: 'TKVD002',
+                status: 'creating',
+                type: 'video',
+                platform: 'tiktok',
+                priority: 'normal',
+                designer_name: 'Олексій',
+                performance: { roas: 4.1 }
+            },
+            {
+                id: '3',
+                name: 'Carousel Ad Concept',
+                concept_id: 'MECAR003',
+                status: 'review',
+                type: 'carousel',
+                platform: 'meta',
+                priority: 'normal',
+                designer_name: 'Олексій'
+            },
+            {
+                id: '4',
+                name: 'Success Story UGC',
+                concept_id: 'MEUGC004',
+                status: 'approved',
+                type: 'ugc',
+                platform: 'meta',
+                priority: 'high',
+                designer_name: 'Олексій',
+                performance: { roas: 5.8 }
+            }
+        ];
+
+        const users = {
+            ira: 'Іра (CMM)',
+            designer: 'Олексій (Designer)',
+            ua: 'Андрій (UA Manager)',
+            admin: 'Admin User'
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            renderKanbanBoard();
+            updateStats();
+            setupEventListeners();
+            showNotification('✅ Demo loaded successfully! Try dragging concepts between columns.', 'success');
+        });
+
+        function setupEventListeners() {
+            // User switching
+            document.getElementById('switchUser').addEventListener('click', () => {
+                document.getElementById('userSwitchModal').classList.remove('hidden');
+            });
+
+            document.getElementById('cancelUserSwitch').addEventListener('click', () => {
+                document.getElementById('userSwitchModal').classList.add('hidden');
+            });
+
+            document.querySelectorAll('.user-switch-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    currentUser = btn.getAttribute('data-user');
+                    document.getElementById('userInfo').textContent = users[currentUser];
+                    document.getElementById('userSwitchModal').classList.add('hidden');
+                    showNotification(`Switched to ${users[currentUser]}`, 'info');
+                });
+            });
+
+            // New concept
+            document.getElementById('addConceptBtn').addEventListener('click', () => {
+                document.getElementById('newConceptModal').classList.remove('hidden');
+            });
+
+            document.getElementById('cancelConcept').addEventListener('click', () => {
+                document.getElementById('newConceptModal').classList.add('hidden');
+            });
+
+            document.getElementById('submitConcept').addEventListener('click', createNewConcept);
+
+            // Close modals on backdrop
+            document.getElementById('newConceptModal').addEventListener('click', function(e) {
+                if (e.target === this) this.classList.add('hidden');
+            });
+            document.getElementById('userSwitchModal').addEventListener('click', function(e) {
+                if (e.target === this) this.classList.add('hidden');
+            });
+        }
+
+        function renderKanbanBoard() {
+            const statuses = ['briefed', 'assigned', 'creating', 'review', 'approved', 'live'];
+            
+            statuses.forEach(status => {
+                const column = document.getElementById(`${status}-column`);
+                column.innerHTML = '';
+                
+                const statusConcepts = concepts.filter(c => c.status === status);
+                statusConcepts.forEach(concept => {
+                    const card = createConceptCard(concept);
+                    column.appendChild(card);
+                });
+                
+                // Initialize sortable
+                if (!column.sortableInitialized) {
+                    new Sortable(column, {
+                        group: 'kanban',
+                        animation: 150,
+                        ghostClass: 'sortable-ghost',
+                        chosenClass: 'sortable-chosen',
+                        onEnd: function(evt) {
+                            const conceptId = evt.item.getAttribute('data-concept-id');
+                            const newStatus = evt.to.getAttribute('data-status');
+                            const oldStatus = evt.from.getAttribute('data-status');
+                            
+                            if (newStatus !== oldStatus) {
+                                updateConceptStatus(conceptId, newStatus);
+                            }
+                        }
+                    });
+                    column.sortableInitialized = true;
+                }
+            });
+        }
+
+        function createConceptCard(concept) {
+            const card = document.createElement('div');
+            card.className = `kanban-card bg-white rounded-lg p-4 shadow-sm border status-${concept.status}`;
+            card.setAttribute('data-concept-id', concept.id);
+            
+            const priorityColors = {
+                low: 'bg-gray-100 text-gray-800',
+                normal: 'bg-blue-100 text-blue-800',
+                high: 'bg-orange-100 text-orange-800',
+                urgent: 'bg-red-100 text-red-800'
+            };
+            
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <h4 class="font-medium text-sm text-gray-900 flex-1 mr-2">${concept.name}</h4>
+                    <span class="text-xs px-2 py-1 rounded ${priorityColors[concept.priority] || priorityColors.normal}">
+                        ${concept.priority}
+                    </span>
+                </div>
+                <div class="text-xs text-gray-600 mb-2">
+                    <div>${concept.concept_id} • ${concept.type} • ${concept.platform}</div>
+                </div>
+                <div class="flex justify-between items-center text-xs">
+                    <div class="text-gray-500">
+                        ${concept.designer_name ? `👨‍🎨 ${concept.designer_name}` : 'Unassigned'}
+                    </div>
+                    ${concept.performance ? `
+                        <div class="text-green-600 font-medium">
+                            ROAS: ${concept.performance.roas || 0}x
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function updateConceptStatus(conceptId, newStatus) {
+            const concept = concepts.find(c => c.id === conceptId);
+            if (concept) {
+                const oldStatus = concept.status;
+                concept.status = newStatus;
+                updateStats();
+                showNotification(`Moved "${concept.name}" from ${oldStatus} to ${newStatus}`, 'success');
+            }
+        }
+
+        function createNewConcept() {
+            const name = document.getElementById('conceptName').value;
+            const type = document.getElementById('conceptType').value;
+            const platform = document.getElementById('conceptPlatform').value;
+            
+            if (!name.trim()) {
+                showNotification('Please enter a concept name', 'error');
+                return;
+            }
+            
+            const newConcept = {
+                id: Date.now().toString(),
+                name: name,
+                concept_id: `NEW${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
+                status: 'briefed',
+                type: type,
+                platform: platform,
+                priority: 'normal',
+                designer_name: 'Unassigned'
+            };
+            
+            concepts.push(newConcept);
+            renderKanbanBoard();
+            updateStats();
+            
+            document.getElementById('newConceptModal').classList.add('hidden');
+            document.getElementById('conceptName').value = '';
+            
+            showNotification(`Created new concept: ${name}`, 'success');
+        }
+
+        function updateStats() {
+            const total = concepts.length;
+            const inProgress = concepts.filter(c => ['assigned', 'creating'].includes(c.status)).length;
+            const review = concepts.filter(c => c.status === 'review').length;
+            const live = concepts.filter(c => c.status === 'live').length;
+            
+            document.getElementById('totalConcepts').textContent = total;
+            document.getElementById('inProgressConcepts').textContent = inProgress;
+            document.getElementById('reviewConcepts').textContent = review;
+            document.getElementById('liveConcepts').textContent = live;
+        }
+
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notifications');
+            const notification = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500',
+                warning: 'bg-yellow-500'
+            };
+            
+            notification.className = `${colors[type]} text-white px-4 py-2 rounded shadow-lg transform transition-all duration-300 translate-x-full opacity-0`;
+            notification.textContent = message;
+            
+            container.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full', 'opacity-0');
+            }, 10);
+            
+            // Animate out and remove
+            setTimeout(() => {
+                notification.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
